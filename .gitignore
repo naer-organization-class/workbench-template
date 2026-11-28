@@ -1,0 +1,8 @@
+# 作業系統自己產生的檔案，不需要上傳。
+# 不要在這裡加會藏起 materials、notes、outputs、my-build 或任何資料夾的規則：它們都要上傳到 GitHub。
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 放密碼和金鑰的檔案，永遠不上傳。
+.env
