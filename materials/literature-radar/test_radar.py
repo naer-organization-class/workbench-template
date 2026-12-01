@@ -3,6 +3,7 @@
 不用網路：每個測試都把連網的函式換成會失敗的假函式，所以真的沒有任何請求送出去。
 """
 import datetime as dt
+import json
 import shutil
 import tempfile
 import unittest
@@ -15,6 +16,15 @@ import radar
 
 HERE = Path(__file__).resolve().parent
 TODAY = "2026-11-28"
+SAMPLE = HERE / "data" / "openalex-sample.json"
+
+# 測試用的領域，固定成課程範例的領域：你把 field.ini 改成自己的領域以後，這些測試照樣會過。
+COURSE_FIELD = """[field]
+name = 研究用的 AI agent
+keywords = large language model, agent
+since = 2026-09-01
+max_papers = 10
+"""
 
 
 def no_network(*args, **kwargs):
@@ -66,13 +76,16 @@ class SelectTest(unittest.TestCase):
 class BriefTest(unittest.TestCase):
     def setUp(self):
         self.out = Path(tempfile.mkdtemp())
+        self.field = self.out / "field.ini"
+        self.field.write_text(COURSE_FIELD, encoding="utf-8")
 
     def tearDown(self):
         shutil.rmtree(self.out, ignore_errors=True)
 
     def run_radar(self, *extra):
         with mock.patch.object(urllib.request, "urlopen", no_network):
-            code = radar.main(["--out", str(self.out), "--today", TODAY, *extra])
+            code = radar.main(["--out", str(self.out), "--today", TODAY, "--field", str(self.field),
+                               "--sample", str(SAMPLE), *extra])
         self.assertEqual(code, 0)
         path = self.out / f"brief-{TODAY}.md"
         self.assertTrue(path.exists(), "沒有寫出簡報")
@@ -93,6 +106,52 @@ class BriefTest(unittest.TestCase):
     def test_live_falls_back_to_the_sample_when_openalex_is_unreachable(self):
         text = self.run_radar("--live")
         self.assertIn("存好的 OpenAlex 資料", text)
+
+
+class SavedDataTest(unittest.TestCase):
+    """沒有網路時，雷達讀 data/ 裡最新存好的資料（你的領域），沒有才用課程範例。"""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.data = self.tmp / "data"
+        self.data.mkdir()
+        shutil.copy(SAMPLE, self.data / SAMPLE.name)
+        self.field = self.tmp / "field.ini"
+        self.field.write_text("[field]\nname = 珊瑚\nkeywords = coral\nsince = 2026-09-01\nmax_papers = 10\n", encoding="utf-8")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def save(self, name, titles):
+        works = [{"title": t, "publication_date": "2026-10-01", "cited_by_count": 0, "abstract_inverted_index": None} for t in titles]
+        (self.data / name).write_text(json.dumps({"results": works}), encoding="utf-8")
+
+    def run_radar(self, *extra):
+        with mock.patch.object(urllib.request, "urlopen", no_network):
+            code = radar.main(["--out", str(self.tmp / "out"), "--today", TODAY, "--field", str(self.field),
+                               "--data", str(self.data), *extra])
+        self.assertEqual(code, 0)
+        return (self.tmp / "out" / f"brief-{TODAY}.md").read_text(encoding="utf-8")
+
+    def test_reads_the_newest_saved_file_for_your_field(self):
+        self.save("live-2026-11-20.json", ["Coral bleaching in 2026"])
+        self.save("live-2026-11-25.json", ["Coral reefs and heat", "Coral larvae"])
+        text = self.run_radar()
+        self.assertIn("live-2026-11-25.json", text)
+        self.assertEqual(text.count("\n### "), 2)
+
+    def test_uses_the_course_sample_when_nothing_is_saved(self):
+        text = self.run_radar()
+        self.assertIn("openalex-sample.json", text)
+
+    def test_live_saves_what_it_found(self):
+        found = [{"title": "Coral heat stress", "publication_date": "2026-11-01", "cited_by_count": 0, "abstract_inverted_index": None}]
+        with mock.patch.object(radar, "fetch_live", return_value=found):
+            code = radar.main(["--out", str(self.tmp / "out"), "--today", TODAY, "--field", str(self.field),
+                               "--data", str(self.data), "--live"])
+        self.assertEqual(code, 0)
+        saved = json.loads((self.data / f"live-{TODAY}.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["results"], found)
 
 
 class NoSecretsTest(unittest.TestCase):

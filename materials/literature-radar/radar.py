@@ -1,7 +1,8 @@
 """文獻雷達：讀 field.ini 的領域描述，從 OpenAlex 的資料挑出最近的論文，寫一份簡報到 outputs/literature-radar/。
 
-只用 Python 標準函式庫。預設讀 data/ 裡已經存好的資料（不用網路）；加 --live 才連 OpenAlex，
-連不上就改用存好的資料。連 OpenAlex 不用 key、不用 email，也不要去申請。
+只用 Python 標準函式庫。預設讀 data/ 裡最新存好的資料（不用網路）：有 data/live-日期.json 就用最新的那一份
+（你的領域），沒有才用課程範例 data/openalex-sample.json。加 --live 才連 OpenAlex，查到的結果會存成
+data/live-今天.json，下次不連網路也讀得到；連不上就改用存好的資料。連 OpenAlex 不用 key、不用 email，也不要去申請。
 """
 from __future__ import annotations
 
@@ -19,7 +20,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 DEFAULT_FIELD = HERE / "field.ini"
-DEFAULT_SAMPLE = HERE / "data" / "openalex-sample.json"
+DATA = HERE / "data"
+DEFAULT_SAMPLE = DATA / "openalex-sample.json"
+LIVE_FILE = re.compile(r"^live-(\d{4}-\d{2}-\d{2})\.json$")
 DEFAULT_OUT = REPO / "outputs" / "literature-radar"
 API = "https://api.openalex.org/works"
 FIELDS = "id,doi,title,publication_date,authorships,primary_location,abstract_inverted_index,cited_by_count,open_access,language"
@@ -97,6 +100,27 @@ def load_sample(path: Path) -> list[dict]:
         return json.load(f)["results"]
 
 
+def newest_saved(data_dir: Path) -> Path:
+    """data/ 裡最新的 live-YYYY-MM-DD.json（你為自己的領域存的資料）；一份都沒有，就用課程範例。"""
+    saved = sorted(p for p in data_dir.glob("live-*.json") if LIVE_FILE.match(p.name))
+    return saved[-1] if saved else data_dir / DEFAULT_SAMPLE.name
+
+
+def save_live(works: list[dict], data_dir: Path, today: dt.date) -> Path:
+    """把 --live 查到的結果存成 data/live-今天.json，格式和 openalex-sample.json 一樣。"""
+    data_dir.mkdir(parents=True, exist_ok=True)
+    path = data_dir / f"live-{today.isoformat()}.json"
+    path.write_text(json.dumps({"results": works}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return path
+
+
+def saved_note(path: Path) -> str:
+    m = LIVE_FILE.match(path.name)
+    if m:
+        return f"存好的 OpenAlex 資料（{path.name}，{m.group(1)} 存的）"
+    return f"存好的 OpenAlex 資料（{path.name}，課程範例，2026-11-28 下載）"
+
+
 def _authors(work: dict) -> str:
     names = [((a.get("author") or {}).get("display_name") or "") for a in work.get("authorships") or []]
     names = [n for n in names if n]
@@ -145,7 +169,8 @@ def write_brief(field: dict, papers: list[dict], source_note: str, out_dir: Path
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="文獻雷達：寫一份最近論文的簡報")
     p.add_argument("--field", type=Path, default=DEFAULT_FIELD, help="領域描述檔（預設 field.ini）")
-    p.add_argument("--sample", type=Path, default=DEFAULT_SAMPLE, help="存好的 OpenAlex 資料")
+    p.add_argument("--sample", type=Path, default=None, help="指定一份存好的資料（預設：data/ 裡最新的 live-日期.json，沒有就用課程範例）")
+    p.add_argument("--data", type=Path, default=DATA, help="存好的資料放在哪個資料夾（預設 data/）")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT, help="簡報寫到哪個資料夾")
     p.add_argument("--live", action="store_true", help="連 OpenAlex 拿最新資料；連不上就用存好的資料")
     p.add_argument("--today", type=dt.date.fromisoformat, default=dt.date.today(), help="當作今天的日期（YYYY-MM-DD）")
@@ -157,15 +182,22 @@ def main(argv: list[str] | None = None) -> int:
         try:
             works = fetch_live(field, args.today)
             source_note = f"OpenAlex 即時查詢（{args.today.isoformat()}）"
+            saved = save_live(works, args.data, args.today)
+            print(f"查到的資料存好了：{saved}（下次不連網路也讀得到）")
         except (urllib.error.URLError, OSError, ValueError) as e:
             print(f"連不上 OpenAlex（{e}），改用存好的資料。", file=sys.stderr)
+    sample = None
     if works is None:
-        works = load_sample(args.sample)
-        source_note = f"存好的 OpenAlex 資料（{args.sample.name}，2026-11-28 下載）"
+        sample = args.sample or newest_saved(args.data)
+        works = load_sample(sample)
+        source_note = saved_note(sample)
 
     papers = select_papers(works, field, args.today)
     path = write_brief(field, papers, source_note, args.out, args.today)
-    print(f"簡報寫好了：{path}（{len(papers)} 篇）")
+    print(f"簡報寫好了：{path}（{len(papers)} 篇，資料來源：{source_note}）")
+    if not papers and sample is not None and not LIVE_FILE.match(sample.name):
+        print("0 篇：存好的只有課程範例的資料，不是你的領域。先存一份你領域的資料：加 --live 跑一次，"
+              "或請 Claude 用 OpenAlex connector 存成 data/live-今天的日期.json。", file=sys.stderr)
     return 0
 
 
