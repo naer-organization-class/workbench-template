@@ -11,6 +11,7 @@
 | `materials/literature-radar/field.ini` | 工作坊原創 | CC0 1.0 | — |
 | `materials/literature-radar/test_radar.py` | 工作坊原創 | CC0 1.0 | — |
 | `materials/literature-radar/data/openalex-sample.json` | OpenAlex API（<https://api.openalex.org/works>），2026-11-28 下載，查詢條件寫在檔案的 `about` 裡 | CC0 1.0（OpenAlex：「Every record is released under a CC0 public-domain license」，<https://help.openalex.org/access/pricing/>） | 只留下 `radar.py` 會讀的欄位；作者只留名字；加上 `about` 說明來源。 |
+| `materials/b4-unattended/unattended-card.md` | 工作坊原創（原本在課程的 `b4-unattended` 教材包） | CC0 1.0 | — |
 | `README.md` | 工作坊原創 | CC0 1.0 | — |
 | `CLAUDE.md` | 工作坊原創 | CC0 1.0 | — |
 | `SOURCES.md` | 工作坊原創 | CC0 1.0 | — |
