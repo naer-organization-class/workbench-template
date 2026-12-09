@@ -1,5 +1,7 @@
 # 作業系統自己產生的檔案，不需要上傳。
 # 不要在這裡加會藏起 materials、notes、outputs、my-build 或任何資料夾的規則：它們都要上傳到 GitHub。
+# 唯一的例外是「用你自己的材料」那一堂加在最下面的 my-build/private/。那一行也是保護的一部分，不要刪：
+# 除了不上傳，Claude Code 內建的搜尋（例如 grep -r）也會跳過這裡列出的檔案，連同 private/raw/。
 .DS_Store
 Thumbs.db
 desktop.ini
