@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(**/private/raw/**)",
+      "Bash(*private/raw*)",
+      "PowerShell(*private/raw*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "j=$(cat); d() { printf '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"%s\"}}\\n' \"$1\"; exit 0; }; f() { echo '已擋下：private/raw/ 的保護檢查沒辦法執行（grep 失敗），所以先不讓這個指令跑。' >&2; exit 2; }; printf '%s' \"$j\" | grep -qiE '(^|[^a-z0-9_.-])raw([^a-z0-9_.-]|$)|private[/\\\\]+[^/\\\\\" ]*[*?[][^/\\\\\" ]*[/\\\\]'; s=$?; [ \"$s\" -eq 0 ] && d '已擋下：這個指令會碰到 private/raw/，這個 workbench 不讓 Claude 讀你的原始資料。（技術細節：.claude/settings.json 的 PreToolUse hook 擋下任何提到 raw、或用萬用字元走進 private/ 底下資料夾的指令。Claude 不要換別的方法再試，也不要請使用者用 ! 自己執行：! 的輸出一樣會進到對話裡。）'; [ \"$s\" -ne 1 ] && f; printf '%s' \"$j\" | sed -E 's/git[[:space:]]+grep//g' | grep -qiE '(grep[[:space:]]([^|;&]*[[:space:]])?(-[a-z]*r[a-z]*|--recursive|--dereference-recursive|-d[[:space:]]*recurse|--directories[= ]recurse)([^a-z0-9-]|$))|(^|[^a-z0-9_.-])(rg|ag|ack)[[:space:]]|findstr[^|;&]*[[:space:]]/s([^a-z]|$)|(get-childitem|gci|dir|ls)[[:space:]][^|;]*-r(ecurse)?([^a-z]|$)[^;]*[|][^;]*(select-string|sls)|(select-string|sls)[^;|]*[(][[:space:]]*(get-childitem|gci|dir|ls)[[:space:]][^)]*-r(ecurse)?([^a-z]|$)'; s=$?; [ \"$s\" -gt 1 ] && f; if [ \"$s\" -eq 0 ]; then printf '%s' \"$j\" | grep -qiE 'exclude-dir[= ][^ ]*private|(-g|--i?glob)[= ][^ ]*![^ ]*private'; s=$?; [ \"$s\" -gt 1 ] && f; [ \"$s\" -eq 1 ] && d '已擋下：這個指令從上層資料夾整個搜尋，會連 private/ 一起搜進去。（技術細節：.claude/settings.json 的 PreToolUse hook 擋下沒有排除 private/ 的遞迴搜尋，例如 grep -r、rg、findstr /s、Get-ChildItem -Recurse 接 Select-String。要搜尋請改用 git grep（只搜 Git 收進版本的檔案），或加上 --exclude-dir=private（grep）、-g !private（rg）。Claude 不要請使用者用 ! 自己執行。）'; fi; exit 0",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
