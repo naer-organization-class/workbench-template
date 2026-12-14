@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 radar.py *)",
+      "Bash(py radar.py *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "PowerShell(python3 radar.py *)",
+      "PowerShell(py radar.py *)",
+      "PowerShell(git add *)",
+      "PowerShell(git commit *)"
+    ],
+    "deny": [
+      "Bash(git push)",
+      "Bash(git push origin)",
+      "Bash(git push * main)",
+      "Bash(git push *:main)",
+      "Bash(git push *--force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *+*)",
+      "PowerShell(git push)",
+      "PowerShell(git push origin)",
+      "PowerShell(git push * main)",
+      "PowerShell(git push *:main)",
+      "PowerShell(git push *--force*)",
+      "PowerShell(git push -f*)",
+      "PowerShell(git push * -f*)",
+      "PowerShell(git push *+*)",
+      "Bash(curl *)",
+      "PowerShell(curl *)",
+      "WebFetch"
+    ]
+  }
+}
