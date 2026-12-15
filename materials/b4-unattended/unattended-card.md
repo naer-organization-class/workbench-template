@@ -12,7 +12,7 @@
 每天 / 每週 / 平日 / 每小時（雲端最少一小時一次）。
 
 ## 在哪裡跑
-Claude 的排程任務（Cowork）/ Claude Code 的雲端排程 / 桌面版的本機排程。為什麼選這個。
+Claude 的排程任務（claude.ai 或桌面版 app）/ Claude Code 的雲端排程 / 桌面版的本機排程。為什麼選這個。
 
 ## 讀什麼
 它要讀的資料或網站。要本機檔案嗎？要 repo 嗎？要 connector 嗎？
