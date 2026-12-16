@@ -32,4 +32,5 @@ Claude 的排程任務（claude.ai 或桌面版 app）/ Claude Code 的雲端排
 - 只用 Claude 自己的排程或雲端 session。Anthropic 的條款不允許第三方工具用你的 Pro、Max 方案帳號代跑，所以不要用你的 Claude 訂閱去驅動別家的 agent。
 - 密碼、token、key 不寫進 prompt，也不寫進雲端環境的變數。
 - 雲端排程的網路預設是 Limited，連不到 OpenAlex 的網址；要查新論文，prompt 裡寫「用 OpenAlex connector 查，出版日期只查到今天，每篇都帶出版日期（publication_date）」（connector 不受這個限制；不限日期的話，排最前面的常是還沒出版的論文）。
+- 雲端排程的時鐘是 UTC，比台北慢 8 小時，早上 8 點前跑的時候，它的「今天」還是台北的昨天；prompt 裡用日期替檔案或分支命名的話，寫「用台北時間（UTC+8）的日期」。
 - 雲端排程跑完的東西只留在雲端，prompt 最後要寫「把結果存成一個版本，push 到一條 claude/ 開頭的新分支」；沒寫的話，workbench 的 CLAUDE.md 規定你說了才 push，結果就跟著雲端環境一起不見。
