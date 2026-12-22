@@ -18,7 +18,7 @@
 | `SOURCES.md` | 工作坊原創 | CC0 1.0 | — |
 | `.gitignore` | 工作坊原創 | CC0 1.0 | — |
 | `.claude/settings.json` | 工作坊原創：Claude Code 的專案設定，擋住 Claude 讀 `private/raw/`（拒絕規則和一個 PreToolUse hook；hook 也擋沒排除 `private/` 的整個資料夾搜尋） | CC0 1.0 | — |
-| `my-build/.claude/settings.json` | 工作坊原創：最上層那份 `.claude/settings.json` 的 private/raw/ 拒絕規則和 PreToolUse hook，外加 `materials/p6-permissions/settings-example.json` 的 `deny`（推送、curl、WebFetch）。從 `my-build/` 啟動 `claude` 時只載入這一份，所以這幾條規則也放在這裡 | CC0 1.0 | — |
+| `my-build/.claude/settings.json` | 工作坊原創：最上層那份 `.claude/settings.json` 的 private/raw/ 拒絕規則和 PreToolUse hook，外加 `materials/p6-permissions/settings-example.json` 的 `deny`（推送、curl／wget、瀏覽器工具、Gmail）。從 `my-build/` 啟動 `claude` 時只載入這一份，所以這幾條規則也放在這裡 | CC0 1.0 | — |
 | `materials/README.md` | 工作坊原創 | CC0 1.0 | — |
 | `notes/README.md` | 工作坊原創 | CC0 1.0 | — |
 | `outputs/README.md` | 工作坊原創 | CC0 1.0 | — |
